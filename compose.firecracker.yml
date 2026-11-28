@@ -1,0 +1,39 @@
+services:
+  api:
+    image: python:3.12-slim
+    network_mode: host
+    working_dir: /src
+    volumes:
+      - .:/src
+      - meld-sandbox-data:/var/lib/meld-sandbox
+    command: sh -c 'pip install -q fastapi uvicorn httpx pydantic websockets cryptography && python -m meldsandbox.api --host 127.0.0.1 --port ${MELD_SANDBOX_API_PORT:-3000}'
+    environment:
+      MELD_SANDBOX_DATA: /var/lib/meld-sandbox
+
+  runner:
+    build:
+      context: .
+      dockerfile: rust/Dockerfile.runner
+    network_mode: host
+    cgroup: host
+    privileged: true
+    depends_on: [api]
+    devices:
+      - /dev/kvm:/dev/kvm
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /run/systemd/resolve/resolv.conf:/etc/meld-sandbox-host-resolv.conf:ro
+      - ./.firecracker/assets:/var/lib/meld-sandbox/assets:ro
+      - meld-sandbox-runner-data:/var/lib/meld-sandbox
+    environment:
+      MELD_SANDBOX_API_URL: http://127.0.0.1:${MELD_SANDBOX_API_PORT:-3000}
+      MELD_SANDBOX_DATA: /var/lib/meld-sandbox
+      MELD_SANDBOX_KERNEL: /var/lib/meld-sandbox/assets/vmlinux
+      MELD_SANDBOX_ROOTFS: /var/lib/meld-sandbox/assets/rootfs.ext4
+      MELD_SANDBOX_DEFAULT_BACKEND: firecracker
+      MELD_SANDBOX_RESOLV_CONF: /etc/meld-sandbox-host-resolv.conf
+
+volumes:
+  meld-sandbox-data:
+  meld-sandbox-runner-data:

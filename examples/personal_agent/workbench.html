@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Your cloud computer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1524;color:#edf2fc;font:15px system-ui}
+header{display:flex;align-items:center;gap:16px;padding:16px 24px;flex-wrap:wrap;border-bottom:1px solid #334057}
+h1{font-size:20px;margin:0 auto 0 0}button{padding:10px 16px;border:1px solid #526582;border-radius:8px;background:#22314b;color:white;cursor:pointer}
+button:disabled{opacity:.45;cursor:wait}button.primary{background:#4578e8}#status{padding:12px 24px;color:#c4d4ef}
+#screen{height:calc(100vh - 150px);min-height:300px;background:#080d17;display:flex;justify-content:center;align-items:center;overflow:hidden}
+#empty{padding:30px;text-align:center}#summary{padding:8px 24px;color:#a9bbd6;white-space:pre-wrap}
+</style><header><h1>Your cloud computer</h1>
+<button data-action="pause">Pause Agent</button><button class="primary" data-action="takeover">Take control</button>
+<button data-action="agent">Return to Agent</button><button data-action="sleep">Sleep</button><button data-action="wake">Wake</button>
+</header><div id="status" role="status">Connecting…</div><div id="screen"><p id="empty">Your files and browser session stay with this computer.</p></div><div id="summary"></div>
+<script type="module">
+let rfb=null,connecting=false,latest=null,lastActivity=0;
+const base=location.pathname,screen=document.getElementById('screen'),status=document.getElementById('status');
+async function request(path,body){let r=await fetch(base+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error((await r.json()).detail||r.statusText);return r.json()}
+function access(s){if(rfb)rfb.viewOnly=s.control!=='human';}
+async function connect(){if(rfb||connecting||!latest?.ready||latest.lifecycle!=='running')return;connecting=true;
+try{let {default:RFB}=await import(base+'assets/core/rfb.js');screen.replaceChildren();
+rfb=new RFB(screen,(location.protocol==='https:'?'wss://':'ws://')+location.host+base+'vnc',{shared:true});
+rfb.scaleViewport=true;rfb.resizeSession=false;access(latest);
+rfb.addEventListener('disconnect',()=>{rfb=null;screen.textContent='Computer disconnected. Wake it to continue.';});
+}catch(e){screen.textContent=e.message;rfb=null}finally{connecting=false}}
+async function refresh(){try{let s=await request('state');latest=s;
+status.textContent=s.lifecycle==='running'?(s.control==='human'?'You have control. Agent input is paused.':s.control==='paused'?'Agent paused. Take control or return control to continue.':'Agent has control. You can watch or take over.'):(s.lifecycle==='stopped'?'Computer is sleeping. Your files and browser session are saved.':s.lifecycle);
+document.getElementById('summary').textContent=s.agent_state==='finished'?'Agent finished: '+(s.summary||''):s.agent_state==='thinking'?'Agent is thinking…':s.agent_state==='interrupted'?'Agent was interrupted. Start a new task when ready.':'';
+access(s);if(s.lifecycle==='running')await connect();else if(rfb){rfb.disconnect();rfb=null}
+}catch(e){status.textContent='Connection interrupted. Retrying…'}}
+for(let button of document.querySelectorAll('button[data-action]'))button.onclick=async()=>{button.disabled=true;status.textContent=button.dataset.action==='wake'?'Waking your computer…':'Updating control…';try{await request('action',{action:button.dataset.action});await refresh()}catch(e){status.textContent=e.message}finally{button.disabled=false}};
+for(let event of ['pointerdown','pointermove','keydown','wheel'])screen.addEventListener(event,()=>{if(latest?.control==='human'&&Date.now()-lastActivity>2000){lastActivity=Date.now();request('activity',{}).catch(()=>{})}},{capture:true,passive:true});
+await refresh();status.textContent='Waking your computer…';try{await request('action',{action:'wake'});await refresh()}catch(e){status.textContent=e.message}
+setInterval(refresh,2000);
+</script></html>

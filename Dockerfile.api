@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd --system meld && useradd --system --gid meld --home /var/lib/meld-sandbox meld
+WORKDIR /app
+COPY pyproject.toml LICENSE ./
+COPY meldsandbox ./meldsandbox
+RUN pip install --no-cache-dir ".[otel]"
+
+USER meld
+EXPOSE 3000
+ENTRYPOINT ["meld-sandbox-api"]
+CMD ["--host", "0.0.0.0", "--port", "3000"]

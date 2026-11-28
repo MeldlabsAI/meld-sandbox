@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meld Personal Agent — Cloud 3D / CAD / EDA Workstation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a0f1c;color:#eaf1ff;font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#11192e;border-bottom:1px solid #263657;flex-wrap:wrap}
+h1{font-size:17px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px}
+.pill{font-size:12px;padding:3px 10px;border-radius:999px;background:#1e3a8a;color:#93c5fd;font-weight:600}
+.pill.human{background:#065f46;color:#6ee7b7}
+.pill.agent{background:#3730a3;color:#c7d2fe}
+.pill.stopped{background:#475569;color:#e2e8f0}
+button{padding:8px 13px;border:1px solid #415682;border-radius:8px;background:#1b2845;color:#f1f5f9;cursor:pointer;font-size:13px;font-weight:500}
+button:hover{background:#26385e}
+button:disabled{opacity:.45;cursor:wait}
+button.primary{background:#3b6ef5;border-color:#5b87ff}
+button.accent{background:#7c3aed;border-color:#9353d3}
+button.tab.active{background:#2563eb;border-color:#60a5fa}
+.split{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;padding:12px;min-height:calc(100vh - 60px)}
+@media(max-width:960px){.split{grid-template-columns:1fr}}
+.pane{background:#111a2e;border:1px solid #243454;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.pane-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #223150;gap:8px;flex-wrap:wrap}
+#viewport-area{flex:1;min-height:460px;position:relative;background:#060a12;display:flex;align-items:center;justify-content:center}
+#screen{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#viewer-frame{width:100%;height:100%;border:0;display:none;background:#0b101d}
+.console{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.domain-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dcard{background:#0c1323;border:1px solid #233354;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.dcard h3{margin:0;font-size:13px;color:#93c5fd}
+.dcard p{margin:0;font-size:11px;color:#94a3b8;flex:1}
+#status{font-size:13px;color:#bfdbfe;padding:8px 12px;background:#0c1323;border-radius:8px;border:1px solid #1e2d4a}
+#summary{font-size:12px;color:#cbd5e1;white-space:pre-wrap;background:#080d18;padding:10px;border-radius:8px;border:1px solid #1c2942;max-height:220px;overflow:auto}
+.fork-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.fork-item{background:#0c1323;border:1px solid #223252;border-radius:8px;padding:8px;font-size:11px}
+.fork-item img{width:100%;height:95px;object-fit:contain;background:#05080f;border-radius:4px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Meld Cloud Workstation <span class="pill" id="control-pill">Connecting…</span></h1>
+  <a href="viewer/artifacts/demo.html" target="_blank" style="padding:8px 13px;border:1px solid #34d399;border-radius:8px;background:#065f46;color:#ecfdf5;text-decoration:none;font-size:13px;font-weight:600">🎬 End-to-End Lifecycle & Agent Demo ↗</a>
+  <button data-action="pause">⏸ Pause Agent</button>
+  <button class="primary" data-action="takeover">🖐 Takeover GUI</button>
+  <button data-action="agent">🤖 Return to Agent</button>
+  <button data-action="sleep">💤 Sleep</button>
+  <button data-action="wake">⚡ Wake</button>
+</header>
+<div class="split">
+  <div class="pane">
+    <div class="pane-bar">
+      <div style="display:flex;gap:8px">
+        <button class="tab active" id="tab-desktop">🖥️ Live Desktop (noVNC)</button>
+        <button class="tab" id="tab-viewer">🧊 Interactive 3D / CAD / GDSII Viewer</button>
+      </div>
+      <small id="wake-metric" style="color:#94a3b8"></small>
+    </div>
+    <div id="viewport-area">
+      <div id="screen"><p id="empty" style="padding:24px;text-align:center;color:#94a3b8">Connecting to cloud workstation desktop…</p></div>
+      <iframe id="viewer-frame" title="3D and Artifact Preview"></iframe>
+    </div>
+  </div>
+  <div class="pane">
+    <div class="pane-bar">
+      <strong>Personal Agent Workstation Tasks & Fork Explorer</strong>
+      <small id="env-id" style="color:#94a3b8"></small>
+    </div>
+    <div class="console">
+      <div id="status" role="status">Initializing workstation state…</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="dcard" style="border-color:#10b981;background:#0a1919">
+          <h3 style="color:#6ee7b7">🏠 Flagship A: Live Interior Revision</h3>
+          <p>Start from existing room .blend → On-site mobile revision (Walnut floor / move sofa) → Before/After slider + resume same .blend</p>
+          <div style="display:flex;gap:6px">
+            <button class="primary" data-domain="interior">Run On-Site Revision</button>
+            <a href="viewer/artifacts/demo.html" target="_blank" style="padding:8px 10px;border-radius:8px;background:#059669;color:white;text-decoration:none;font-size:12px;font-weight:600">Open E2E Demo ↗</a>
+          </div>
+        </div>
+        <div class="dcard" style="border-color:#f59e0b;background:#19140a">
+          <h3 style="color:#fcd34d">📦 Flagship B: Batch SKU + Partial Rerun</h3>
+          <p>3 Colorways × 2 Angles = 6 shots in parallel → Change 1 material → 4 Cache Hits (0s), fork & re-render only 2 affected shots (66.7% saved)</p>
+          <button class="primary" data-domain="batch_sku">Run Batch + Incremental</button>
+        </div>
+      </div>
+      <div class="domain-cards">
+        <div class="dcard">
+          <h3>🎨 1. Blender 3D</h3>
+          <p>Live bpy GUI bridge + Low-Poly Island Lighthouse + VLM self-critique + GLB export</p>
+          <button class="primary" data-domain="blender">Run 3D Studio</button>
+          <button class="accent" data-fork="blender">Fork 3 Themes</button>
+        </div>
+        <div class="dcard">
+          <h3>⚙️ 2. Industrial CAD</h3>
+          <p>Parametric OpenSCAD RPi5 enclosure + watertight verification + PrusaSlicer G-code</p>
+          <button class="primary" data-domain="cad">Run CAD + Slicer</button>
+          <button class="accent" data-fork="cad">Fork 3 Walls</button>
+        </div>
+        <div class="dcard">
+          <h3>🔬 3. Chip EDA</h3>
+          <p>Verilog UART+FIFO sim + Yosys gate synthesis + KLayout GDSII silicon layout</p>
+          <button class="primary" data-domain="eda">Run RTL-to-GDSII</button>
+          <button class="accent" data-fork="eda">Fork 3 FIFOs</button>
+        </div>
+        <div class="dcard">
+          <h3>📐 4. Manim Math Video</h3>
+          <p>3Blue1Brown Fourier & Lorenz phase-space animations + MP4 export</p>
+          <button class="primary" data-domain="manim">Run Manim Studio</button>
+          <button class="accent" data-fork="manim">Fork 3 Equations</button>
+        </div>
+        <div class="dcard">
+          <h3>🎮 5. Godot Game Engine</h3>
+          <p>Godot 3.5 Orbital Defense + AI playtest bot + Playable HTML5 Web Game</p>
+          <button class="primary" data-domain="godot">Run Godot Studio</button>
+          <button class="accent" data-fork="godot">Fork 3 Modes</button>
+        </div>
+        <div class="dcard">
+          <h3>🚀 6. NVIDIA GPU Lab</h3>
+          <p>Custom Triton Fused Kernel (>900 GB/s) + Differentiable 3D Gaussian Splatting</p>
+          <button class="primary" data-domain="gpu_lab">Run GPU Lab</button>
+          <button class="accent" data-fork="gpu_lab">Fork 3 GPU Configs</button>
+        </div>
+        <div class="dcard" style="border-color:#8b5cf6">
+          <h3>🧬 7. Pharma & Protein MD</h3>
+          <p>HIV-1 Protease (PDB 1HSG) + AutoDock Vina 3-shard fork + OpenMM CUDA MD + PyMOL 3.2</p>
+          <button class="primary" data-domain="pharma">Run Drug Discovery</button>
+        </div>
+      </div>
+      <div>
+        <strong style="font-size:12px;color:#93c5fd">Parallel Fork Exploration Results (client.fork)</strong>
+        <div class="fork-grid" id="fork-grid"><div style="color:#64748b;font-size:12px">Run any domain or click "Fork 3 …" to compare parallel sandbox branches.</div></div>
+      </div>
+      <div>
+        <strong style="font-size:12px;color:#93c5fd">Workstation Telemetry & VLM Self-Critique</strong>
+        <div id="summary">Ready.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+let rfb=null,connecting=false,latest=null,lastActivity=0,activeTab='desktop';
+const base=location.pathname,screen=document.getElementById('screen'),viewerFrame=document.getElementById('viewer-frame'),status=document.getElementById('status'),pill=document.getElementById('control-pill');
+
+async function request(path,body){
+  let r=await fetch(base+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw Error((await r.json()).detail||r.statusText);
+  return r.json();
+}
+function access(s){if(rfb)rfb.viewOnly=s.control!=='human';}
+async function connect(){
+  if(rfb||connecting||!latest?.ready||latest.lifecycle!=='running')return;
+  connecting=true;
+  try{
+    let {default:RFB}=await import(base+'assets/core/rfb.js');
+    screen.replaceChildren();
+    rfb=new RFB(screen,(location.protocol==='https:'?'wss://':'ws://')+location.host+base+'vnc',{shared:true});
+    rfb.scaleViewport=true;rfb.resizeSession=false;access(latest);
+    rfb.addEventListener('disconnect',()=>{rfb=null;screen.textContent='Desktop disconnected. Click Wake to resume.';});
+  }catch(e){screen.textContent=e.message;rfb=null}finally{connecting=false}
+}
+
+function renderForks(manifest){
+  const grid=document.getElementById('fork-grid');
+  const forks=manifest?.forks?.variants||[];
+  if(!forks.length)return;
+  grid.replaceChildren();
+  for(const v of forks){
+    const d=document.createElement('div');
+    d.className='fork-item';
+    const imgHtml=v.artifact?`<img src="${base}viewer/artifacts/${v.artifact}?t=${Date.now()}" alt="${v.title}">`:'';
+    const detail=v.mass_pla_g?`${v.wall_mm}mm | ${v.mass_pla_g}g | ${v.estimated_print_time}`:v.total_cells?`${v.total_cells} cells | ${v.die_area_um2} µm²`:`${v.elapsed_seconds}s`;
+    d.innerHTML=`${imgHtml}<div><strong>${v.title}</strong></div><div style="color:#94a3b8">${detail}</div>`;
+    grid.appendChild(d);
+  }
+}
+
+async function refresh(){
+  try{
+    let s=await request('state');latest=s;
+    document.getElementById('env-id').textContent=`${s.environment_id} (${s.domain||'blender'})`;
+    document.getElementById('wake-metric').textContent=s.last_wake_seconds?`Wake: ${s.last_wake_seconds}s`:'';
+    pill.textContent=s.lifecycle==='running'?`Control: ${s.control.toUpperCase()}`:s.lifecycle.toUpperCase();
+    pill.className='pill '+(s.lifecycle==='running'?s.control:'stopped');
+    status.textContent=s.lifecycle==='running'?(s.control==='human'?'You have GUI control. Agent input is fenced.':s.control==='paused'?'Agent paused. Takeover or return control.':'Agent owns desktop. Watch live or click Takeover GUI.'):'Workstation is sleeping (disk preserved). Click Wake to resume.';
+    access(s);
+    if(s.lifecycle==='running'){
+      await connect();
+      try{
+        let m=await request('viewer/api/manifest');
+        renderForks(m);
+        document.getElementById('summary').textContent=JSON.stringify({
+          domain:s.domain,
+          agent_state:s.agent_state,
+          summary:s.summary,
+          vlm_critique:m.critique,
+          blender:m.blender?{meshes:m.blender.mesh_count,verts:m.blender.vertex_count,faces:m.blender.face_count}:undefined,
+          cad:m.cad,
+          eda:m.eda?{sim_passed:m.eda.sim_passed,cells:m.eda.total_cells,die_area_um2:m.eda.die_area_um2}:undefined,
+          manim:m.manim,
+          godot:m.godot,
+          gpu_lab:m.gpu_lab,
+          interior_diff:m.interior,
+          batch_sku_incremental:m.batch_sku?{total:m.batch_sku.total_skus,cached:m.batch_sku.pass2_cached_reused_count,rerendered:m.batch_sku.pass2_incremental_rerendered_count,saved_pct:m.batch_sku.compute_saved_percent}:undefined,
+        },null,2);
+      }catch(_){}
+    }else if(rfb){rfb.disconnect();rfb=null}
+  }catch(e){status.textContent='Connection interrupted. Retrying…'}
+}
+
+document.getElementById('tab-desktop').onclick=()=>{
+  activeTab='desktop';
+  document.getElementById('tab-desktop').classList.add('active');
+  document.getElementById('tab-viewer').classList.remove('active');
+  screen.style.display='flex';viewerFrame.style.display='none';
+};
+document.getElementById('tab-viewer').onclick=()=>{
+  activeTab='viewer';
+  document.getElementById('tab-viewer').classList.add('active');
+  document.getElementById('tab-desktop').classList.remove('active');
+  screen.style.display='none';viewerFrame.style.display='block';
+  viewerFrame.src=base+'viewer/';
+};
+
+for(let button of document.querySelectorAll('button[data-action]')){
+  button.onclick=async()=>{
+    button.disabled=true;
+    status.textContent=button.dataset.action==='wake'?'Waking workstation…':'Updating control…';
+    try{await request('action',{action:button.dataset.action});await refresh()}catch(e){status.textContent=e.message}finally{button.disabled=false}
+  };
+}
+for(let button of document.querySelectorAll('button[data-domain]')){
+  button.onclick=async()=>{
+    button.disabled=true;
+    status.textContent=`Running ${button.dataset.domain.toUpperCase()} workstation pipeline…`;
+    try{await request('run_domain',{domain:button.dataset.domain});if(activeTab==='viewer')viewerFrame.src=base+'viewer/';await refresh()}catch(e){status.textContent=e.message}finally{button.disabled=false}
+  };
+}
+for(let button of document.querySelectorAll('button[data-fork]')){
+  button.onclick=async()=>{
+    button.disabled=true;
+    status.textContent=`Forking 3 parallel ${button.dataset.fork.toUpperCase()} sandboxes…`;
+    try{await request('fork_explore',{domain:button.dataset.fork});await refresh()}catch(e){status.textContent=e.message}finally{button.disabled=false}
+  };
+}
+for(let event of ['pointerdown','pointermove','keydown','wheel']){
+  screen.addEventListener(event,()=>{
+    if(latest?.control==='human'&&Date.now()-lastActivity>2000){
+      lastActivity=Date.now();request('activity',{}).catch(()=>{});
+    }
+  },{capture:true,passive:true});
+}
+await refresh();
+try{await request('action',{action:'wake'});await refresh()}catch(e){status.textContent=e.message}
+setInterval(refresh,2500);
+</script>
+</body>
+</html>

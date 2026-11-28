@@ -1,0 +1,4 @@
+{"id":"correct","code":"def is_prime(n):\n    if n < 2: return False\n    return all(n % d for d in range(2, int(n ** 0.5) + 1))\n"}
+{"id":"buggy","code":"def is_prime(n):\n    return n > 1 and all(n % d for d in range(2, int(n ** 0.5)))\n"}
+{"id":"crash","code":"raise RuntimeError('candidate failed')\n"}
+{"id":"timeout","code":"while True: pass\n"}

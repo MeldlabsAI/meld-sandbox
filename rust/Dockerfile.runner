@@ -1,0 +1,11 @@
+FROM ubuntu:22.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    iproute2 iptables e2fsprogs ca-certificates curl && rm -rf /var/lib/apt/lists/*
+COPY .firecracker/bin/meld-sandbox-runner /usr/local/bin/meld-sandbox-runner
+COPY .firecracker/bin/firecracker /usr/local/bin/firecracker
+COPY .firecracker/bin/jailer /usr/local/bin/jailer
+# Static guest init/toolbox injected into runner-built images.
+COPY .firecracker/bin/guest/ /usr/local/lib/meld-sandbox/guest/
+COPY scripts/firecracker-host.sh /usr/local/bin/firecracker-host
+ENTRYPOINT ["/usr/local/bin/firecracker-host"]
+CMD ["/usr/local/bin/meld-sandbox-runner", "--listen", "0.0.0.0:3003"]

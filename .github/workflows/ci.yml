@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[test,mcp]"
+      - run: make check
+      - name: Control-plane tests (fake runner)
+        run: python -m pytest -q
+      - name: Control-plane tests on PostgreSQL
+        run: python -m pytest -q
+        env:
+          MELD_SANDBOX_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/meld
+      - name: Control-plane scale smoke test
+        run: python scripts/load-test.py --environments 1000 --runners 2 --toolbox-requests 500 --steady-seconds 5 --settle-seconds 3 --kill 100
+      - name: Namespace end-to-end suite
+        run: sudo --preserve-env=PATH,PYTHONPATH $(command -v python) scripts/e2e.py
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meld
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+
+  rust:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
+      - run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+      - run: cargo test --manifest-path rust/Cargo.toml --workspace
+      - name: Static guest binaries
+        run: RUSTFLAGS="-C target-feature=+crt-static" cargo build --manifest-path rust/Cargo.toml --release --target x86_64-unknown-linux-gnu -p meld-sandbox-init -p meld-sandbox-toolbox
+
+  typescript-sdk:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        node: ["18", "22"]
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: sdk/typescript/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  package:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package
+          path: dist/*

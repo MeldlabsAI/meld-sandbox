@@ -1,0 +1,41 @@
+[workspace]
+members = ["crates/meld-sandbox-common", "crates/meld-sandbox-toolbox", "crates/meld-sandbox-init", "crates/meld-sandbox-runner"]
+resolver = "2"
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "BUSL-1.1"
+
+[workspace.dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["ws"] }
+bytes = "1"
+clap = { version = "4", features = ["derive", "env"] }
+futures-util = "0.3"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1", features = ["server", "tokio"] }
+libc = "0.2"
+nix = { version = "0.30", features = ["fs", "mount", "process", "sched", "signal", "hostname", "user"] }
+parking_lot = "0.12"
+reqwest = { version = "0.12", features = ["json", "stream", "rustls-tls"], default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tar = "0.4"
+tokio = { version = "1", features = ["full"] }
+tokio-vsock = "0.7"
+tokio-tungstenite = "0.29"
+tokio-util = { version = "0.7", features = ["io"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+walkdir = "2"
+flate2 = "1"
+chrono = "0.4"
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }

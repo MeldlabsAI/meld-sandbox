@@ -1,0 +1,14 @@
+[package]
+name = "meld-sandbox-init"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+libc.workspace = true
+meld-sandbox-common = { path = "../meld-sandbox-common" }
+nix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
